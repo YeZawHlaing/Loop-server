@@ -3,6 +3,7 @@ package com.server.loop.service.serviceImpl;
 
 import java.util.List;
 
+import com.server.loop.service.R2StorageService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,7 @@ import com.server.loop.service.TrendingOutfitService;
 import com.server.loop.common.constant.Status;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
@@ -30,16 +32,20 @@ public class TrendingOutfitServiceImpl implements TrendingOutfitService {
         private final PlaceRepository placeRepository;
         private final HashtagRepository hashtagRepository;
         private final BodyTypeRepository bodyTypeRepository;
+        private final R2StorageService r2StorageService;
+
 
         // Create Trending Outfit
         @Override
         public TrendingOutfitResponseDto createTrendingOutfit(
-                        TrendingOutfitRequestDto requestDto) {
+                        TrendingOutfitRequestDto requestDto,  MultipartFile imageFile) {
+
+                String uploadedImageUrl = r2StorageService.uploadImage(imageFile, "trending-outfits");
 
                 TrendingOutfit trendingOutfit = new TrendingOutfit();
 
                 trendingOutfit.setOutfitName(requestDto.getOutfitName());
-                trendingOutfit.setOutfitImage(requestDto.getOutfitImage());
+                trendingOutfit.setOutfitImage(uploadedImageUrl);
                 trendingOutfit.setCaption(requestDto.getCaption());
                 trendingOutfit.setDescription(requestDto.getDescription());
 
