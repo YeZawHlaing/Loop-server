@@ -3,15 +3,9 @@ package com.server.loop.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import com.server.loop.dto.requestDto.ClosetItemsRequestDto;
 import com.server.loop.dto.responseDto.ClosetItemsResponseDto;
@@ -19,6 +13,7 @@ import com.server.loop.service.ClosetItemsService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequiredArgsConstructor
@@ -28,14 +23,22 @@ public class ClosetItemsController {
     private final ClosetItemsService closetItemsService;
 
     // Create Closet Item
-    @PostMapping
+//    @PostMapping
+//    public ResponseEntity<ClosetItemsResponseDto> createClosetItem(
+//            @Valid @RequestBody ClosetItemsRequestDto requestDto) {
+//
+//        ClosetItemsResponseDto responseDto = closetItemsService.createClosetItem((requestDto));
+//
+//        return ResponseEntity.status(HttpStatus.CREATED).body(responseDto);
+//
+//    }
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ClosetItemsResponseDto> createClosetItem(
-            @Valid @RequestBody ClosetItemsRequestDto requestDto) {
-
-        ClosetItemsResponseDto responseDto = closetItemsService.createClosetItem((requestDto));
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(responseDto);
-
+            @RequestPart("data") @Valid ClosetItemsRequestDto requestDto,
+            @RequestPart("image") MultipartFile imageFile) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(closetItemsService.createClosetItem(requestDto, imageFile));
     }
 
     // Get Closet Item By ID
@@ -65,13 +68,12 @@ public class ClosetItemsController {
     }
 
     // Update Closet Item
-    @PutMapping("/{id}")
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ClosetItemsResponseDto> updateClosetItem(
             @PathVariable Long id,
-            @Valid @RequestBody ClosetItemsRequestDto requestDto) {
-
-        return ResponseEntity.ok(
-                closetItemsService.updateClosetItem(id, requestDto));
+            @RequestPart("data") @Valid ClosetItemsRequestDto requestDto,
+            @RequestPart(value = "image", required = false) MultipartFile imageFile) {
+        return ResponseEntity.ok(closetItemsService.updateClosetItem(id, requestDto, imageFile));
     }
 
     // Delete Closet Item (Soft Delete)

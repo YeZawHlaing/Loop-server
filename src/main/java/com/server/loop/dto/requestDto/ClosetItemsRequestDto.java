@@ -16,7 +16,6 @@ import lombok.NoArgsConstructor;
 
 public class ClosetItemsRequestDto {
 
-    @NotBlank(message = "Closet image is required")
     private String closetImage;
 
     @NotBlank(message = "Color is required")

@@ -18,7 +18,6 @@ public class TrendingOutfitRequestDto {
     @Size(max = 255, message = "Outfit name must be not exceed 255 characters")
     private String outfitName;
 
-    @NotBlank(message = "Outfit image is required")
     private String outfitImage;
 
     @NotBlank(message = "Caption is required")

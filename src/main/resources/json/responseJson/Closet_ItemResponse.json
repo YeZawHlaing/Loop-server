@@ -1,0 +1,13 @@
+[
+  {
+    "id": 1,
+    "closetImage": "https://pub-be09f0d41fdc41ec8cb06a2c7cbb65db.r2.dev/closet-items/1708d946-2c0b-4caa-8013-0da627c65e36.jpg",
+    "color": "Black",
+    "quantity": 1,
+    "userId": 1,
+    "hashtagId": 1,
+    "trendingOutfitId": null,
+    "createdAt": "2026-12-05T22:59:06.624249",
+    "updatedAt": null
+  }
+]
