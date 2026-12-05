@@ -37,7 +37,7 @@ public class BodyType extends MasterData {
 
     // Many body types can have the same hashtag
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "hashtag_id", nullable = false)
+    @JoinColumn(name = "hashtag_id")
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private Hashtag hashtag;
