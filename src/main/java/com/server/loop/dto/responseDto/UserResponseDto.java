@@ -1,6 +1,5 @@
 package com.server.loop.dto.responseDto;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import lombok.AllArgsConstructor;
