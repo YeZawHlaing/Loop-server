@@ -4,10 +4,11 @@ import java.util.List;
 
 import com.server.loop.dto.requestDto.TrendingOutfitRequestDto;
 import com.server.loop.dto.responseDto.TrendingOutfitResponseDto;
+import org.springframework.web.multipart.MultipartFile;
 
 public interface TrendingOutfitService {
 
-    TrendingOutfitResponseDto createTrendingOutfit(TrendingOutfitRequestDto requestDto);
+    TrendingOutfitResponseDto createTrendingOutfit(TrendingOutfitRequestDto requestDto, MultipartFile imageFile);
 
     TrendingOutfitResponseDto getTrendingOutfitById(Long id);
 
