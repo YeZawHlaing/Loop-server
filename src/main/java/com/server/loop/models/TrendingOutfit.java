@@ -47,23 +47,29 @@ public class TrendingOutfit extends MasterData {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = true)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private User user;
+
     // Many trending outfits can belong to one place
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "place_id")
+    @JoinColumn(name = "place_id", nullable = true)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private Place place;
 
     // Many trending outfits can have the same hashtag
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "hashtag_id")
+    @JoinColumn(name = "hashtag_id", nullable = true)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private Hashtag hashtag;
 
     // Many trending outfits can belong to one body type
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "body_type_id")
+    @JoinColumn(name = "body_type_id", nullable = true)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private BodyType bodyType;
