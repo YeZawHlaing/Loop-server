@@ -1,8 +1,14 @@
 package com.server.loop.repositories;
-import com.server.loop.models.Profile;
 
+import com.server.loop.models.Profile;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface ProfileRepository extends JpaRepository<Profile, Long> {
-    
+import java.util.Optional;
+
+public interface ProfileRepository
+        extends JpaRepository<Profile, Long> {
+
+    Optional<Profile> findByProfileNameIgnoreCase(String profileName);
+
+    boolean existsByUser_Id(Long userId);
 }
