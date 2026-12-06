@@ -31,16 +31,21 @@ import lombok.ToString;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-
 public class User extends MasterData {
+
+    @Column(name = "telegram_user_id", unique = true)
+    private Long telegramUserId;
+
+    @Column(name = "telegram_username", length = 100)
+    private String telegramUsername;
 
     @Column(name = "username", unique = true, nullable = false, length = 50)
     private String username;
 
-    @Column(name = "email", unique = true, nullable = false, length = 100)
+    @Column(name = "email", unique = true, length = 100)
     private String email;
 
-    @Column(name = "password", nullable = false)
+    @Column(name = "password")
     @ToString.Exclude
     private String password;
 
@@ -83,5 +88,4 @@ public class User extends MasterData {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private List<Vote> votes = new ArrayList<>();
-
 }
