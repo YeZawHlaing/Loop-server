@@ -1,18 +1,9 @@
 package com.server.loop.dto.requestDto;
 
-import com.server.loop.models.ProfileHashtag;
-import com.server.loop.models.User;
-import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 import lombok.*;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 
 @Data
 @Builder
@@ -24,7 +15,7 @@ public class ProfileRequestDto {
     @Positive(message = "User ID must be positive")
     private Long userId;
 
-    @Size(max = 500)
+    @Size(max = 500, message = "bio must not exceed 500 characters")
     private String bio;
 
     @NotBlank(message = "profile name is required")
@@ -33,20 +24,18 @@ public class ProfileRequestDto {
 
     private String profileImage;
 
-    @Positive
-    private double weight;
+    @NotNull(message = "weight is required")
+    @Positive(message = "weight must be positive")
+    private Double weight;
 
-    @Positive
-    private double height;
+    @NotNull(message = "height is required")
+    @Positive(message = "height must be positive")
+    private Double height;
 
-    private String body_type;
+    private String bodyType;
+
+    @Past(message = "date of birth must be in the past")
     private LocalDate dateOfBirth;
+
     private String gender;
-
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
-
-
-
-
 }

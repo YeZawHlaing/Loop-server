@@ -11,6 +11,8 @@ import lombok.AllArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
+import java.util.Locale;
+
 
 @Service
 @AllArgsConstructor
@@ -22,8 +24,12 @@ public class ProfileServiceImpl implements ProfileService {
 
     @Override
     public ProfileResponseDto createProfile(final ProfileRequestDto requestDto) {
+        final String normalizeBio = requestDto.getBio().trim().toUpperCase();
         final String normalizeProfileName = requestDto.getProfileName().trim().toUpperCase();
         final String normalizeProfileImage = requestDto.getProfileImage();
+        final double normalizeWeight = requestDto.getWeight();
+        final double normalizeHeight = requestDto.getHeight();
+        final String normalizeBodyType = requestDto.getBodyType().trim().toUpperCase();
 
         final Profile profile = modelMapper.map(requestDto, Profile.class);
         profile.setProfileName(normalizeProfileName);
