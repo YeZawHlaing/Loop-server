@@ -9,6 +9,8 @@ public interface UserService {
 
     UserResponseDto createUser(UserRequestDto requestDto);
 
+    UserResponseDto getOrCreateTelegramUser(Long telegramUserId, String telegramUsername, Long defaultRoleId);
+
     UserResponseDto getUserById(Long id);
 
     List<UserResponseDto> getAllUsers();
@@ -16,5 +18,4 @@ public interface UserService {
     UserResponseDto updateUser(Long id, UserRequestDto requestDto);
 
     void deleteUser(Long id);
-
 }

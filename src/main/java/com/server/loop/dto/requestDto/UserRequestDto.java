@@ -14,14 +14,18 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-
 public class UserRequestDto {
+
+    @Positive(message = "Telegram User ID must be positive")
+    private Long telegramUserId;
+
+    @Size(max = 100, message = "Telegram username must not exceed 100 characters")
+    private String telegramUsername;
 
     @NotBlank(message = "UserName is required")
     @Size(max = 50, message = "Username must not exceed 50 characters")
     private String username;
 
-    @NotBlank(message = "Email is requierd")
     @Email(message = "Invalid email format")
     @Size(max = 100, message = "Email must not exceed 100 characters")
     private String email;
@@ -30,7 +34,5 @@ public class UserRequestDto {
 
     @NotNull(message = "Role ID is requierd")
     @Positive(message = "Role ID must be positive")
-
     private Long roleId;
-
 }

@@ -17,15 +17,9 @@ public class ProfileResponseDto {
 
     private Long profileId;
     private Long userId;
-
     private String bio;
     private String profileName;
     private String profileImage;
-
-    private Double weight;
-    private Double height;
-
-    private String bodyType;
     private LocalDate dateOfBirth;
     private String gender;
 }
