@@ -11,15 +11,15 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-
 public class UserResponseDto {
 
     private Long id;
+    private Long telegramUserId;
+    private String telegramUsername;
     private String username;
     private String email;
     private Long roleId;
     private String roleName;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-
 }
