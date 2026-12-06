@@ -1,6 +1,4 @@
 package com.server.loop.controller;
-
-import com.server.loop.dto.requestDto.ClosetItemsRequestDto;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;

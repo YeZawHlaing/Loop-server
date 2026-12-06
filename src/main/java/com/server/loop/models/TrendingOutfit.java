@@ -2,7 +2,6 @@ package com.server.loop.models;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import com.server.loop.common.entity.MasterData;
 
 import jakarta.persistence.Column;
@@ -80,4 +79,5 @@ public class TrendingOutfit extends MasterData {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private List<Vote> votes = new ArrayList<>();
+
 }
