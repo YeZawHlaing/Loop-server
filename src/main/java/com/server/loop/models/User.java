@@ -49,40 +49,62 @@ public class User extends MasterData {
     @ToString.Exclude
     private String password;
 
-    // Many users can have the same role
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "role_id", nullable = false)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private Role role;
 
-    // one user can have only one profile
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private Profile profile;
 
-    // one user can have only one user body metrics
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private UserBodyMetrics userBodyMetrics;
 
-    // One user can have many notifications
+    // Pages owned/administered by this user
+    @OneToMany(mappedBy = "owner", fetch = FetchType.LAZY)
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<Page> pages = new ArrayList<>();
+
+    // Posts authored by this user
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<Post> posts = new ArrayList<>();
+
+    // Comments written by this user
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<Comment> comments = new ArrayList<>();
+
+    // Likes given by this user
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<PostLike> postLikes = new ArrayList<>();
+
     @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
     @Builder.Default
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private List<Notification> notifications = new ArrayList<>();
 
-    // One user can have many closet items
     @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
     @Builder.Default
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private List<ClosetItems> closetItems = new ArrayList<>();
 
-    // One user can have many votes
     @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
     @Builder.Default
     @ToString.Exclude
