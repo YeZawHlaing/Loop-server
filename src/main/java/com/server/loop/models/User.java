@@ -45,6 +45,10 @@ public class User extends MasterData {
     @Column(name = "email", unique = true, length = 100)
     private String email;
 
+    @Column(name = "email_verified", nullable = false)
+    @Builder.Default
+    private boolean emailVerified = false;
+
     @Column(name = "password")
     @ToString.Exclude
     private String password;
