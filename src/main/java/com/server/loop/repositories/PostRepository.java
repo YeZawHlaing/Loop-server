@@ -8,8 +8,6 @@ import java.util.List;
 
 public interface PostRepository extends JpaRepository<Post,Long> {
 
-//    List<Post> findByUserId(Long userId);
-//    List<Post> findByHashtagId(Long hashTagId);
 
     // Get posts by user ID
     List<Post> findByUser_Id(Long userId);
