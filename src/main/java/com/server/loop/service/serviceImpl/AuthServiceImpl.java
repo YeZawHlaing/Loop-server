@@ -49,7 +49,7 @@ public class AuthServiceImpl implements AuthService {
             throw new IllegalArgumentException("Username is already taken.");
         }
 
-        String requestedRole = request.roleName() == null ? "NORMAL_USER" : request.roleName().toUpperCase();
+        String requestedRole = request.roleName() == null ? "USER" : request.roleName().toUpperCase();
         if ("ADMIN".equals(requestedRole)) {
             throw new IllegalArgumentException("Cannot self-register as ADMIN.");
         }
