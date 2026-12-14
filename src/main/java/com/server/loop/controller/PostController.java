@@ -21,7 +21,7 @@ public class PostController {
     // Create post
     @PostMapping
     public ResponseEntity<PostResponseDto> createPost(
-            @Valid @RequestPart("post") PostRequestDto postRequestDto
+            @Valid @RequestBody PostRequestDto postRequestDto
     ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(
                 postService.createPost(postRequestDto)
@@ -70,7 +70,7 @@ public class PostController {
     @PutMapping("/{postId}")
     public ResponseEntity<PostResponseDto> updatePost(
             @PathVariable Long postId,
-            @Valid @RequestPart("post") PostRequestDto postRequestDto
+            @Valid @RequestBody PostRequestDto postRequestDto
     ) {
         return ResponseEntity.ok(
                 postService.updatePost(postId, postRequestDto)

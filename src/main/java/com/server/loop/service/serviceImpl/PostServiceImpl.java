@@ -38,22 +38,23 @@ public class PostServiceImpl implements PostService {
                 new EntityNotFoundException("Image Sever not found")
         );
 
-//        List<Hashtag> hashtagList = hashtagRepository
-//                .findAllById(postRequestDto.getHashtagIds());
-//
-//        if (hashtagList.size() != postRequestDto.getHashtagIds().size()) {
-//            throw new EntityNotFoundException("One or more hashtags not found");
-//        }
-//        Set<Hashtag> hashtags = new HashSet<>(hashtagList);
+        List<Hashtag> hashtagList = hashtagRepository
+                .findAllById(postRequestDto.getHashtagIds());
+
+        if (hashtagList.size() != postRequestDto.getHashtagIds().size()) {
+            throw new EntityNotFoundException("One or more hashtags not found");
+        }
+        Set<Hashtag> hashtags = new HashSet<>(hashtagList);
 
         Post post = new Post();
+
 
         post.setTitle(postRequestDto.getTitle().trim());
         post.setDescription(postRequestDto.getDescription());
         post.setLongString(postRequestDto.getLongString());
         post.setUser(user);
         post.setImageServer(imageServer);
-//        post.setHashtags(hashtags);
+        post.setHashtags(hashtags);
 
         Post savedPost = postRepository.save(post);
         return toResponseDto(savedPost);
@@ -120,17 +121,17 @@ public class PostServiceImpl implements PostService {
                 );
 
         // Find hashtags
-//        List<Hashtag> hashtagList = hashtagRepository
-//                .findAllById(requestDto.getHashtagIds());
+        List<Hashtag> hashtagList = hashtagRepository
+                .findAllById(requestDto.getHashtagIds());
 
-        // Check whether all hashtags exist
-//        if (hashtagList.size() != requestDto.getHashtagIds().size()) {
-//            throw new EntityNotFoundException(
-//                    "One or more hashtags not found"
-//            );
-//        }
+//         Check whether all hashtags exist
+        if (hashtagList.size() != requestDto.getHashtagIds().size()) {
+            throw new EntityNotFoundException(
+                    "One or more hashtags not found"
+            );
+        }
 
-//        Set<Hashtag> hashtags = new HashSet<>(hashtagList);
+        Set<Hashtag> hashtags = new HashSet<>(hashtagList);
 
         // Update Post fields
         post.setTitle(requestDto.getTitle().trim());
