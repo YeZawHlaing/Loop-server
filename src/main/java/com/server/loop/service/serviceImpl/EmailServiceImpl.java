@@ -13,15 +13,14 @@ public class EmailServiceImpl implements EmailService {
 
     private final JavaMailSender mailSender;
 
-    @Async
+    @Override
     public void sendOtpEmail(String toEmail, String otpCode, int expiryMinutes) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(toEmail);
         message.setSubject("Loop Verification Code: " + otpCode);
         message.setText(
                 "Your Loop verification code is: " + otpCode + "\n\n"
-                        + "This code expires in " + expiryMinutes + " minutes. Do not share it with anyone."
-        );
+                        + "This code expires in " + expiryMinutes + " minutes. Do not share it with anyone.");
         mailSender.send(message);
     }
 }
