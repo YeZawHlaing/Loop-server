@@ -55,6 +55,7 @@ public class SecurityConfig {
             "/api/v1/trending-outfits", "/api/v1/trending-outfits/**",
             "/api/v1/pages", "/api/v1/pages/**",
             "/api/v1/posts", "/api/v1/posts/**",
+            "/api/v1/products", "/api/v1/products/**",
             "/api/v1/hashtags", "/api/v1/hashtags/**",
             "/api/v1/hashtag-tiers", "/api/v1/hashtag-tiers/**",
             "/api/v1/places", "/api/v1/places/**",

@@ -37,6 +37,16 @@ public class UserServiceImpl implements UserService {
         @Transactional
         public UserResponseDto update(Long id, UserRequestDto request) {
                 User user = findUser(id);
+
+                if (request.getUsername() != null
+                        && userRepository.existsByUsernameIgnoreCaseAndIdNot(request.getUsername(), id)) {
+                        throw new IllegalArgumentException("Username already in use: " + request.getUsername());
+                }
+                if (request.getEmail() != null
+                        && userRepository.existsByEmailIgnoreCaseAndIdNot(request.getEmail(), id)) {
+                        throw new IllegalArgumentException("Email already in use: " + request.getEmail());
+                }
+
                 user.setUsername(request.getUsername());
                 user.setEmail(request.getEmail());
                 user.setTelegramUserId(request.getTelegramUserId());

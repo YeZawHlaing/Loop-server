@@ -1,5 +1,7 @@
 package com.server.loop.service.serviceImpl;
 
+import java.util.Set;
+
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -7,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.server.loop.common.constant.OtpPurpose;
+import com.server.loop.common.exception.ResourceNotFoundException;
 import com.server.loop.config.JwtProperties;
 import com.server.loop.dto.auth.request.LoginRequest;
 import com.server.loop.dto.auth.request.RegisterRequest;
@@ -29,6 +32,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
+    private static final Set<String> ALLOWED_SELF_SIGNUP_ROLES = Set.of(
+            "USER", "NORMAL_USER", "SHOP_OWNER", "INFLUENCER_BLOGGER"
+    );
+
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
@@ -42,23 +49,19 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public void register(RegisterRequest request) {
         String email = request.email().trim().toLowerCase();
+        String username = request.username().trim();
+
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("Email is already registered.");
         }
-        if (userRepository.existsByUsername(request.username().trim())) {
+        if (userRepository.existsByUsername(username)) {
             throw new IllegalArgumentException("Username is already taken.");
         }
 
-        String requestedRole = request.roleName() == null ? "USER" : request.roleName().toUpperCase();
-        if ("ADMIN".equals(requestedRole)) {
-            throw new IllegalArgumentException("Cannot self-register as ADMIN.");
-        }
-
-        Role role = roleRepository.findByNameIgnoreCase(requestedRole)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid role: " + requestedRole));
+        Role role = resolveRegistrationRole(request.roleName());
 
         User user = User.builder()
-                .username(request.username().trim())
+                .username(username)
                 .email(email)
                 .password(passwordEncoder.encode(request.password()))
                 .role(role)
@@ -76,9 +79,12 @@ public class AuthServiceImpl implements AuthService {
         otpService.verifyOtp(email, request.otp(), OtpPurpose.REGISTER);
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalArgumentException("User not found."));
-        user.setEmailVerified(true);
-        userRepository.save(user);
+                .orElseThrow(() -> new ResourceNotFoundException("User not found for email: " + email));
+
+        if (!user.isEmailVerified()) {
+            user.setEmailVerified(true);
+            userRepository.save(user);
+        }
 
         return issueTokenPair(user);
     }
@@ -88,7 +94,8 @@ public class AuthServiceImpl implements AuthService {
     public void resendRegistrationOtp(String email) {
         String normalized = email.trim().toLowerCase();
         User user = userRepository.findByEmail(normalized)
-                .orElseThrow(() -> new IllegalArgumentException("User not found."));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found for email: " + normalized));
+
         if (user.isEmailVerified()) {
             throw new IllegalArgumentException("Email is already verified.");
         }
@@ -98,13 +105,19 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public AuthResponse login(LoginRequest request) {
-        String identifier = request.identifier().trim();
+        String rawIdentifier = request.identifier().trim();
+        String normalizedEmail = rawIdentifier.toLowerCase();
+
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(identifier, request.password())
+                new UsernamePasswordAuthenticationToken(rawIdentifier, request.password())
         );
 
-        User user = userRepository.findByEmailOrUsername(identifier, identifier)
+        User user = userRepository.findByEmailOrUsername(normalizedEmail, rawIdentifier)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid credentials."));
+
+        if (!user.isEmailVerified()) {
+            throw new IllegalStateException("Please verify your email address before logging in.");
+        }
 
         return issueTokenPair(user);
     }
@@ -120,6 +133,20 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public void logout(String rawRefreshToken) {
         refreshTokenService.revokeToken(rawRefreshToken);
+    }
+
+    private Role resolveRegistrationRole(String requestedRole) {
+        String candidate = (requestedRole == null || requestedRole.isBlank())
+                ? "USER"
+                : requestedRole.trim().toUpperCase().replaceFirst("^ROLE_", "");
+
+        if (!ALLOWED_SELF_SIGNUP_ROLES.contains(candidate)) {
+            throw new IllegalArgumentException("Invalid or disallowed registration role: " + requestedRole);
+        }
+
+        String canonical = "NORMAL_USER".equals(candidate) ? "USER" : candidate;
+        return roleRepository.findByNameIgnoreCase(canonical)
+                .orElseThrow(() -> new ResourceNotFoundException("Role not found: " + canonical));
     }
 
     private AuthResponse issueTokenPair(User user) {

@@ -51,12 +51,12 @@ public class AuthController {
 
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
-        return ResponseEntity.ok(authService.refresh(request.refreshToken()));
+        return ResponseEntity.ok(authService.refresh(request.refreshToken().trim()));
     }
 
     @PostMapping("/logout")
     public ResponseEntity<MessageResponse> logout(@Valid @RequestBody RefreshTokenRequest request) {
-        authService.logout(request.refreshToken());
+        authService.logout(request.refreshToken().trim());
         return ResponseEntity.ok(new MessageResponse("Logged out successfully."));
     }
 }
