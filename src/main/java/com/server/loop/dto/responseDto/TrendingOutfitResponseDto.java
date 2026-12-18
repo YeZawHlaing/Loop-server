@@ -1,39 +1,24 @@
 package com.server.loop.dto.responseDto;
 
-import java.time.LocalDateTime;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Data
-@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-
+@Builder
 public class TrendingOutfitResponseDto {
-
     private Long id;
-
     private String outfitName;
-
     private String outfitImage;
-
     private String caption;
-
     private String description;
-
-    private Long placeId;
-
-    private Long hashtagId;
-
-    private Long bodyTypeId;
-
+    private Double trendingScore;
     private Long userId;
-
-    private LocalDateTime createdAt;
-
-    private LocalDateTime updatedAt;
-
+    private String username;
+    private Long placeId;
+    private Long hashtagId;
+    private String hashtagName;
+    private Long bodyTypeId;
+    private int voteCount;
 }

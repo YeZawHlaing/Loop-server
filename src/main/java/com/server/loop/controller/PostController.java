@@ -1,88 +1,54 @@
 package com.server.loop.controller;
 
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import com.server.loop.dto.requestDto.PostRequestDto;
 import com.server.loop.dto.responseDto.PostResponseDto;
 import com.server.loop.service.PostService;
-import jakarta.validation.Valid;
-import lombok.AllArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/v1/posts")
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class PostController {
 
     private final PostService postService;
 
-    // Create post
-    @PostMapping
-    public ResponseEntity<PostResponseDto> createPost(
-            @Valid @RequestPart("post") PostRequestDto postRequestDto
-    ) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(
-                postService.createPost(postRequestDto)
-        );
+    @PostMapping(value = "/user/{userId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<PostResponseDto> create(
+            @PathVariable Long userId,
+            @Valid @RequestPart("request") PostRequestDto request,
+            @RequestPart(value = "files", required = false) List<MultipartFile> imageFiles) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(postService.create(userId, request, imageFiles));
     }
 
-    // Get post by ID
-    @GetMapping("/{postId}")
-    public ResponseEntity<PostResponseDto> getPostById(
-            @PathVariable Long postId
-    ) {
-        return ResponseEntity.ok(
-                postService.getPostById(postId)
-        );
+    @GetMapping("/{id}")
+    public ResponseEntity<PostResponseDto> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(postService.getById(id));
     }
 
-    // Get all posts
     @GetMapping
-    public ResponseEntity<List<PostResponseDto>> getAllPosts() {
-        return ResponseEntity.ok(
-                postService.getAllPosts()
-        );
+    public ResponseEntity<List<PostResponseDto>> getAll() {
+        return ResponseEntity.ok(postService.getAll());
     }
 
-    // Get posts by user ID
-    @GetMapping("/user/{userId}")
-    public ResponseEntity<List<PostResponseDto>> getPostsByUserId(
-            @PathVariable Long userId
-    ) {
-        return ResponseEntity.ok(
-                postService.getPostsByUserId(userId)
-        );
+    @PutMapping("/{id}")
+    public ResponseEntity<PostResponseDto> update(
+            @PathVariable Long id,
+            @Valid @RequestBody PostRequestDto request) {
+        return ResponseEntity.ok(postService.update(id, request));
     }
 
-    // Get posts by hashtag ID
-    @GetMapping("/hashtag/{hashtagId}")
-    public ResponseEntity<List<PostResponseDto>> getPostsByHashtagId(
-            @PathVariable Long hashtagId
-    ) {
-        return ResponseEntity.ok(
-                postService.getPostsByHashtagId(hashtagId)
-        );
-    }
-
-    // Update post
-    @PutMapping("/{postId}")
-    public ResponseEntity<PostResponseDto> updatePost(
-            @PathVariable Long postId,
-            @Valid @RequestPart("post") PostRequestDto postRequestDto
-    ) {
-        return ResponseEntity.ok(
-                postService.updatePost(postId, postRequestDto)
-        );
-    }
-
-    // Delete post
-    @DeleteMapping("/{postId}")
-    public ResponseEntity<Void> deletePost(
-            @PathVariable Long postId
-    ) {
-        postService.deletePost(postId);
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        postService.delete(id);
         return ResponseEntity.noContent().build();
     }
 }

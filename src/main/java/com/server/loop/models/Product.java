@@ -1,11 +1,12 @@
 package com.server.loop.models;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import com.server.loop.common.entity.MasterData;
 
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -13,6 +14,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -51,14 +53,14 @@ public class Product extends MasterData {
     @EqualsAndHashCode.Exclude
     private Page page;
 
-    // Product images stored via ImageServer
-    @ManyToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    // Avoid CascadeType.ALL on shared media entities
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "image_server_id")
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private ImageServer imageServer;
 
-    // Hashtags used to match this product/shop to outfit posts
+    // Hashtags used to match this product/shop to posts and trending outfits
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "product_hashtags",
@@ -69,4 +71,10 @@ public class Product extends MasterData {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private Set<Hashtag> hashtags = new HashSet<>();
+
+    @OneToMany(mappedBy = "sourceProduct", fetch = FetchType.LAZY)
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<Post> posts = new ArrayList<>();
 }

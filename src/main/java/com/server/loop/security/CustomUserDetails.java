@@ -20,6 +20,7 @@ public class CustomUserDetails implements UserDetails {
     private final String password;
     private final String roleName;
     private final boolean enabled;
+    private final boolean deleted;
     private final Collection<? extends GrantedAuthority> authorities;
 
     public CustomUserDetails(User user) {
@@ -27,17 +28,25 @@ public class CustomUserDetails implements UserDetails {
         this.username = user.getUsername();
         this.email = user.getEmail();
         this.password = user.getPassword();
-        String rawRole = user.getRole().getName().toUpperCase();
+        String rawRole = user.getRole() != null && user.getRole().getName() != null
+                ? user.getRole().getName().trim().toUpperCase()
+                : "USER";
         this.roleName = rawRole.startsWith("ROLE_") ? rawRole : "ROLE_" + rawRole;
+        this.deleted = user.isDeleted();
         this.enabled = user.isEmailVerified();
         this.authorities = List.of(new SimpleGrantedAuthority(this.roleName));
+    }
+
+    /** Role without the ROLE_ prefix, e.g. SHOP_OWNER. */
+    public String getPlainRole() {
+        return roleName.substring("ROLE_".length());
     }
 
     @Override
     public boolean isAccountNonExpired() { return true; }
 
     @Override
-    public boolean isAccountNonLocked() { return true; }
+    public boolean isAccountNonLocked() { return !deleted; }
 
     @Override
     public boolean isCredentialsNonExpired() { return true; }

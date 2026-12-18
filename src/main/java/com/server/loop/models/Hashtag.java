@@ -25,13 +25,13 @@ import lombok.ToString;
 
 @Entity
 @Table(name = "hashtags")
-@ToString
-@EqualsAndHashCode(callSuper = true)
 @Getter
 @Setter
-@Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
+@ToString
+@EqualsAndHashCode(callSuper = true)
 public class Hashtag extends MasterData {
 
     @Column(name = "hashtag_name", nullable = false, unique = true, length = 100)
@@ -66,4 +66,10 @@ public class Hashtag extends MasterData {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private Set<Product> products = new HashSet<>();
+
+    @OneToMany(mappedBy = "hashtag", fetch = FetchType.LAZY)
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<TrendingOutfit> trendingOutfits = new ArrayList<>();
 }

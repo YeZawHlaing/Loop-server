@@ -1,181 +1,164 @@
 package com.server.loop.service.serviceImpl;
 
-import com.server.loop.dto.requestDto.PostRequestDto;
-import com.server.loop.dto.responseDto.PostResponseDto;
-import com.server.loop.models.*;
-import com.server.loop.repositories.HashtagRepository;
-import com.server.loop.repositories.ImageServerRepository;
-import com.server.loop.repositories.PostRepository;
-import com.server.loop.repositories.UserRepository;
-import com.server.loop.service.PostService;
-import jakarta.persistence.EntityNotFoundException;
-import jakarta.transaction.Transactional;
-import lombok.AllArgsConstructor;
-import org.modelmapper.ModelMapper;
-import org.springframework.stereotype.Service;
-
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import com.server.loop.common.exception.ResourceNotFoundException;
+import com.server.loop.dto.requestDto.PostRequestDto;
+import com.server.loop.dto.responseDto.PostResponseDto;
+import com.server.loop.service.PostService;
+import com.server.loop.service.R2StorageService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.server.loop.models.Hashtag;
+import com.server.loop.models.ImageServer;
+import com.server.loop.models.Post;
+import com.server.loop.models.Product;
+import com.server.loop.models.User;
+import com.server.loop.repositories.HashtagRepository;
+import com.server.loop.repositories.ImageServerRepository;
+import com.server.loop.repositories.PostRepository;
+import com.server.loop.repositories.ProductRepository;
+import com.server.loop.repositories.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
-@AllArgsConstructor
-@Transactional
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class PostServiceImpl implements PostService {
+
     private final PostRepository postRepository;
     private final UserRepository userRepository;
-    private final ImageServerRepository imageServerRepository;
+    private final ProductRepository productRepository;
     private final HashtagRepository hashtagRepository;
-    private final ModelMapper modelMapper;
+    private final ImageServerRepository imageServerRepository;
+    private final R2StorageService r2StorageService;
+
+
 
     @Override
-    public PostResponseDto createPost(PostRequestDto postRequestDto) {
-        User user = userRepository.findById(postRequestDto.getUserId()).orElseThrow(() ->
-                new EntityNotFoundException("User not found")
-        );
-        ImageServer imageServer = imageServerRepository.findById(postRequestDto.getImageServerId()).orElseThrow(() ->
-                new EntityNotFoundException("Image Sever not found")
-        );
+    @Transactional
+    public PostResponseDto create(Long userId, PostRequestDto request) {
+        return create(userId, request, List.of());
+    }
 
-//        List<Hashtag> hashtagList = hashtagRepository
-//                .findAllById(postRequestDto.getHashtagIds());
-//
-//        if (hashtagList.size() != postRequestDto.getHashtagIds().size()) {
-//            throw new EntityNotFoundException("One or more hashtags not found");
-//        }
-//        Set<Hashtag> hashtags = new HashSet<>(hashtagList);
+    @Transactional
+    public PostResponseDto create(Long userId, PostRequestDto request, List<MultipartFile> imageFiles) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 
-        Post post = new Post();
+        Product sourceProduct = null;
+        Set<Hashtag> hashtags = resolveHashtags(request.getHashtagIds());
 
-        post.setTitle(postRequestDto.getTitle().trim());
-        post.setDescription(postRequestDto.getDescription());
-        post.setLongString(postRequestDto.getLongString());
-        post.setUser(user);
-        post.setImageServer(imageServer);
-//        post.setHashtags(hashtags);
+        if (request.getSourceProductId() != null) {
+            sourceProduct = productRepository.findById(request.getSourceProductId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + request.getSourceProductId()));
+            if (hashtags.isEmpty() && sourceProduct.getHashtags() != null) {
+                hashtags.addAll(sourceProduct.getHashtags());
+            }
+        }
 
-        Post savedPost = postRepository.save(post);
-        return toResponseDto(savedPost);
+        ImageServer imageServer = resolveImageServer(request.getImageServerId());
+        if (imageFiles != null && !imageFiles.isEmpty()) {
+            List<String> urls = imageFiles.stream()
+                    .filter(f -> f != null && !f.isEmpty())
+                    .map(f -> r2StorageService.uploadImage(f, "posts"))
+                    .toList();
+            ImageServer server = ImageServer.builder()
+                    .imageUrls(new ArrayList<>(urls))
+                    .uploadedBy(user)
+                    .build();
+            server.syncSlotColumns();
+            imageServer = imageServerRepository.save(server);
+        }
+
+        Post post = Post.builder()
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .longString(request.getLongString())
+                .user(user)
+                .sourceProduct(sourceProduct)
+                .imageServer(imageServer)
+                .hashtags(hashtags)
+                .build();
+        return toDto(postRepository.save(post));
+    }
+
+
+
+
+    @Override
+    public PostResponseDto getById(Long id) {
+        return toDto(findPost(id));
     }
 
     @Override
-    public PostResponseDto getPostById(Long postId) {
-        Post post = postRepository.findById(postId).orElseThrow(() ->
-                new EntityNotFoundException("Post not found")
-        );
-        return toResponseDto(post);
-    }
-
-    @Override
-    public List<PostResponseDto> getAllPosts() {
-        return postRepository.findAll()
-                .stream()
-                .map(post -> modelMapper.map(post, PostResponseDto.class))
+    public List<PostResponseDto> getAll() {
+        return postRepository.findAll().stream()
+                .map(this::toDto)
                 .toList();
     }
 
     @Override
-    public List<PostResponseDto> getPostsByUserId(Long userId) {
+    @Transactional
+    public PostResponseDto update(Long id, PostRequestDto request) {
+        Post post = findPost(id);
+        post.setTitle(request.getTitle());
+        post.setDescription(request.getDescription());
+        post.setLongString(request.getLongString());
+        post.setImageServer(resolveImageServer(request.getImageServerId()));
 
-        if (!userRepository.existsById(userId)){
-            throw new EntityNotFoundException("User not found");
+        if (request.getSourceProductId() != null) {
+            post.setSourceProduct(productRepository.findById(request.getSourceProductId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + request.getSourceProductId())));
         }
-        return postRepository.findByUser_Id(userId)
-                .stream()
-                .map(this::toResponseDto)
-                .toList();
-
+        if (request.getHashtagIds() != null) {
+            post.setHashtags(resolveHashtags(request.getHashtagIds()));
+        }
+        return toDto(postRepository.save(post));
     }
 
     @Override
-    public List<PostResponseDto> getPostsByHashtagId(Long hashtagId) {
-        if (!hashtagRepository.existsById(hashtagId)){
-            throw new EntityNotFoundException("Hashtag not found");
-        }
-        return postRepository.findByHashtags_Id(hashtagId)
-                .stream()
-                .map(post -> modelMapper.map(post, PostResponseDto.class))
-                .toList();
-
+    @Transactional
+    public void delete(Long id) {
+        postRepository.delete(findPost(id));
     }
 
-    @Override
-    public PostResponseDto updatePost(Long postId, PostRequestDto requestDto) {
-        Post post = postRepository.findById(postId)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Post not found")
-                );
-
-        if (!post.getUser().getId().equals(requestDto.getUserId())) {
-            throw new IllegalStateException(
-                    "You cannot change the owner of this post"
-            );
-        }
-        // Find ImageServer
-        ImageServer imageServer = imageServerRepository
-                .findById(requestDto.getImageServerId())
-                .orElseThrow(() ->
-                        new EntityNotFoundException("ImageServer not found")
-                );
-
-        // Find hashtags
-//        List<Hashtag> hashtagList = hashtagRepository
-//                .findAllById(requestDto.getHashtagIds());
-
-        // Check whether all hashtags exist
-//        if (hashtagList.size() != requestDto.getHashtagIds().size()) {
-//            throw new EntityNotFoundException(
-//                    "One or more hashtags not found"
-//            );
-//        }
-
-//        Set<Hashtag> hashtags = new HashSet<>(hashtagList);
-
-        // Update Post fields
-        post.setTitle(requestDto.getTitle().trim());
-        post.setDescription(requestDto.getDescription());
-        post.setLongString(requestDto.getLongString());
-        post.setImageServer(imageServer);
-//        post.setHashtags(hashtags);
-
-        // Save updated Post
-        Post updatedPost = postRepository.save(post);
-
-        return toResponseDto(updatedPost);
+    private Post findPost(Long id) {
+        return postRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Post not found: " + id));
     }
 
-    @Override
-    public void deletePost(Long postId) {
-
-        Post post = postRepository.findById(postId)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Post not found")
-                );
-
-        postRepository.delete(post);
+    private ImageServer resolveImageServer(Long id) {
+        if (id == null) return null;
+        return imageServerRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("ImageServer not found: " + id));
     }
 
+    private Set<Hashtag> resolveHashtags(Set<Long> ids) {
+        if (ids == null || ids.isEmpty()) return new HashSet<>();
+        return new HashSet<>(hashtagRepository.findAllById(ids));
+    }
 
-    private PostResponseDto toResponseDto(Post post) {
-
-        Set<Long> hashtagIds = post.getHashtags()
-                .stream()
-                .map(Hashtag::getId)
-                .collect(Collectors.toSet());
-
-        PostResponseDto response = modelMapper.map(post, PostResponseDto.class);
-
-        response.setPostId(post.getId());
-
-        response.setTitle(post.getTitle());
-        response.setDescription(post.getDescription());
-        response.setLongString(post.getLongString());
-        response.setUserId(post.getUser().getId());
-        response.setImageServerId(post.getImageServer().getId());
-//        response.setHashtagIds(hashtagIds);
-
-        return response;
-
+    private PostResponseDto toDto(Post p) {
+        return PostResponseDto.builder()
+                .id(p.getId())
+                .title(p.getTitle())
+                .description(p.getDescription())
+                .longString(p.getLongString())
+                .userId(p.getUser().getId())
+                .username(p.getUser().getUsername())
+                .sourceProductId(p.getSourceProduct() != null ? p.getSourceProduct().getId() : null)
+                .sourceProductName(p.getSourceProduct() != null ? p.getSourceProduct().getProductName() : null)
+                .imageServerId(p.getImageServer() != null ? p.getImageServer().getId() : null)
+                .hashtags(p.getHashtags().stream()
+                        .map(HashtagServiceImpl::toDtoStatic)
+                        .collect(Collectors.toSet()))
+                .likeCount(p.getLikes() != null ? p.getLikes().size() : 0)
+                .commentCount(p.getComments() != null ? p.getComments().size() : 0)
+                .build();
     }
 }

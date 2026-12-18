@@ -1,25 +1,17 @@
 package com.server.loop.service;
 
-import java.util.List;
-
 import com.server.loop.dto.requestDto.PageRequestDto;
 import com.server.loop.dto.responseDto.PageResponseDto;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 public interface PageService {
-    PageResponseDto createPage(PageRequestDto requestDto);
-
-    List<PageResponseDto> getPages();
-
-    PageResponseDto getPageById(Long id);
-
-    List<PageResponseDto> bulkGetPages(List<Long> ids);
-
-    void deletePageById(Long id);
-
-    PageResponseDto getPageByName(String pageName);
-
-    PageResponseDto patchUpdatePage(Long id, PageRequestDto requestDto);
-
-    PageResponseDto updatePage(Long id, PageRequestDto requestDto);
-
+    public PageResponseDto create(Long ownerId, PageRequestDto request, MultipartFile pageImageFile);
+    public PageResponseDto create(Long ownerId, PageRequestDto request);
+    PageResponseDto getById(Long id);
+    List<PageResponseDto> getAll();
+    List<PageResponseDto> getShopsByPostHashtags(Long postId);
+    PageResponseDto update(Long id, PageRequestDto request);
+    void delete(Long id);
 }

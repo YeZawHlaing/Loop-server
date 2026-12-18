@@ -1,18 +1,17 @@
 package com.server.loop.controller;
+
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-
+import org.springframework.web.multipart.MultipartFile;
 import com.server.loop.dto.requestDto.TrendingOutfitRequestDto;
 import com.server.loop.dto.responseDto.TrendingOutfitResponseDto;
 import com.server.loop.service.TrendingOutfitService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/trending-outfits")
@@ -21,53 +20,42 @@ public class TrendingOutfitController {
 
     private final TrendingOutfitService trendingOutfitService;
 
-    // Create Trending Outfit
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<TrendingOutfitResponseDto> createTrendingOutfit(
-            @RequestPart("data") @Valid TrendingOutfitRequestDto requestDto,
-            @RequestPart("image") MultipartFile imageFile) {
-       return ResponseEntity.status(HttpStatus.CREATED)
-               .body(trendingOutfitService.createTrendingOutfit(requestDto,imageFile));
-
+    public ResponseEntity<TrendingOutfitResponseDto> create(
+            @RequestParam(value = "userId", required = false) Long userId,
+            @Valid @RequestPart("request") TrendingOutfitRequestDto request,
+            @RequestPart(value = "file", required = false) MultipartFile outfitImageFile) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(trendingOutfitService.create(userId, request, outfitImageFile));
     }
 
-    // Get Trending Outfit By ID
     @GetMapping("/{id}")
-    public ResponseEntity<TrendingOutfitResponseDto> getTrendingOutfitById(
-            @PathVariable Long id) {
-
-        TrendingOutfitResponseDto response = trendingOutfitService.getTrendingOutfitById(id);
-
-        return ResponseEntity.ok(response);
+    public ResponseEntity<TrendingOutfitResponseDto> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(trendingOutfitService.getById(id));
     }
 
-    // Get All Trending Outfits
     @GetMapping
-    public ResponseEntity<List<TrendingOutfitResponseDto>> getAllTrendingOutfits() {
-
-        List<TrendingOutfitResponseDto> response = trendingOutfitService.getAllTrendingOutfits();
-
-        return ResponseEntity.ok(response);
+    public ResponseEntity<List<TrendingOutfitResponseDto>> getAll() {
+        return ResponseEntity.ok(trendingOutfitService.getAll());
     }
 
-    // Update Trending Outfit
+    // Triggered when user selects a post -> trending outfits matching the post's hashtags
+    @GetMapping("/match/post/{postId}")
+    public ResponseEntity<List<TrendingOutfitResponseDto>> getTrendingByPostHashtags(
+            @PathVariable Long postId) {
+        return ResponseEntity.ok(trendingOutfitService.getTrendingByPostHashtags(postId));
+    }
+
     @PutMapping("/{id}")
-    public ResponseEntity<TrendingOutfitResponseDto> updateTrendingOutfit(
+    public ResponseEntity<TrendingOutfitResponseDto> update(
             @PathVariable Long id,
-            @Valid @RequestBody TrendingOutfitRequestDto requestDto) {
-
-        TrendingOutfitResponseDto response = trendingOutfitService.updateTrendingOutfit(id, requestDto);
-
-        return ResponseEntity.ok(response);
+            @Valid @RequestBody TrendingOutfitRequestDto request) {
+        return ResponseEntity.ok(trendingOutfitService.update(id, request));
     }
 
-    // Delete Trending Outfit
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTrendingOutfit(
-            @PathVariable Long id) {
-
-        trendingOutfitService.deleteTrendingOutfit(id);
-
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        trendingOutfitService.delete(id);
         return ResponseEntity.noContent().build();
     }
 }

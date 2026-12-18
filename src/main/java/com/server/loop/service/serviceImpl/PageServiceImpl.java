@@ -1,12 +1,11 @@
 package com.server.loop.service.serviceImpl;
 
-import java.time.LocalDateTime;
+
 import java.util.List;
 
-import org.modelmapper.ModelMapper;
+import com.server.loop.common.exception.ResourceNotFoundException;
+import com.server.loop.service.R2StorageService;
 import org.springframework.stereotype.Service;
-
-import com.server.loop.common.constant.Status;
 import com.server.loop.dto.requestDto.PageRequestDto;
 import com.server.loop.dto.responseDto.PageResponseDto;
 import com.server.loop.models.Page;
@@ -14,182 +13,107 @@ import com.server.loop.models.User;
 import com.server.loop.repositories.PageRepository;
 import com.server.loop.repositories.UserRepository;
 import com.server.loop.service.PageService;
-
-import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.multipart.MultipartFile;
+
 
 @Service
 @RequiredArgsConstructor
 @Transactional
-
 public class PageServiceImpl implements PageService {
+
     private final PageRepository pageRepository;
     private final UserRepository userRepository;
-    private final ModelMapper modelMapper;
+    private final R2StorageService r2StorageService;
 
-    // Create Page
     @Override
-    public PageResponseDto createPage(PageRequestDto requestDto) {
-
-        User owner = findActiveUserOrThrow(requestDto.getOwnerId());
-
-        Page page = new Page();
-        page.setPageName(requestDto.getPageName());
-        page.setPageImage(requestDto.getPageImage());
-        page.setViberContact(requestDto.getViberContact());
-        page.setSocialUrl(requestDto.getSocialUrl());
-        page.setHotlineNumber(requestDto.getHotlineNumber());
-        page.setEmail(requestDto.getEmail());
-        page.setAddress(requestDto.getAddress());
-        page.setOwner(owner);
-        page.setStatus(Status.ACTIVE);
-        page.setDeletedAt(null);
-
-        Page savedPage = pageRepository.save(page);
-        return mapToResponseDto(savedPage);
+    @Transactional
+    public PageResponseDto create(Long ownerId, PageRequestDto request) {
+        return create(ownerId, request, null);
     }
 
-    // Get All Active Pages
+    @Transactional
+    public PageResponseDto create(Long ownerId, PageRequestDto request, MultipartFile pageImageFile) {
+        User owner = userRepository.findById(ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + ownerId));
+
+        String imageUrl = request.getPageImage();
+        if (pageImageFile != null && !pageImageFile.isEmpty()) {
+            imageUrl = r2StorageService.uploadImage(pageImageFile, "pages");
+        }
+
+        Page page = Page.builder()
+                .pageName(request.getPageName())
+                .pageImage(imageUrl)
+                .viberContact(request.getViberContact())
+                .socialUrl(request.getSocialUrl())
+                .hotlineNumber(request.getHotlineNumber())
+                .email(request.getEmail())
+                .address(request.getAddress())
+                .owner(owner)
+                .build();
+        return toDto(pageRepository.save(page));
+    }
+
     @Override
-    public List<PageResponseDto> getPages() {
-        return pageRepository.findAll()
-                .stream()
-                .filter(page -> page.getStatus() == Status.ACTIVE)
-                .map(this::mapToResponseDto)
+    public PageResponseDto getById(Long id) {
+        return toDto(findPage(id));
+    }
+
+    @Override
+    public List<PageResponseDto> getAll() {
+        return pageRepository.findAll().stream()
+                .map(this::toDto)
                 .toList();
     }
 
-    // Get Page by ID
+    // Triggered when user clicks the arrow on a post -> find shops matching the post's hashtags
     @Override
-    public PageResponseDto getPageById(Long id) {
-        Page page = findActivePageOrThrow(id);
-        return mapToResponseDto(page);
-    }
-
-    // Bulk Get Active Pages by IDs
-    @Override
-    public List<PageResponseDto> bulkGetPages(List<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return List.of();
-        }
-        return pageRepository.findAllById(ids)
-                .stream()
-                .filter(page -> page.getStatus() == Status.ACTIVE)
-                .map(this::mapToResponseDto)
+    public List<PageResponseDto> getShopsByPostHashtags(Long postId) {
+        return pageRepository.findDistinctPagesByPostHashtags(postId).stream()
+                .map(this::toDto)
                 .toList();
     }
 
-    // Soft Delete Page by ID
     @Override
-    public void deletePageById(Long id) {
-        Page page = findActivePageOrThrow(id);
-        page.setStatus(Status.INACTIVE);
-        page.setDeletedAt(LocalDateTime.now());
-        pageRepository.save(page);
+    @Transactional
+    public PageResponseDto update(Long id, PageRequestDto request) {
+        Page page = findPage(id);
+        page.setPageName(request.getPageName());
+        page.setPageImage(request.getPageImage());
+        page.setViberContact(request.getViberContact());
+        page.setSocialUrl(request.getSocialUrl());
+        page.setHotlineNumber(request.getHotlineNumber());
+        page.setEmail(request.getEmail());
+        page.setAddress(request.getAddress());
+        return toDto(pageRepository.save(page));
     }
 
-    // Get Page by Name
     @Override
-    public PageResponseDto getPageByName(String pageName) {
-        Page page = pageRepository.findByPageNameIgnoreCase(pageName)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Page not found with name: " + pageName));
-
-        if (page.getStatus() != Status.ACTIVE) {
-            throw new EntityNotFoundException(
-                    "Page not found with name: " + pageName);
-        }
-
-        return mapToResponseDto(page);
+    @Transactional
+    public void delete(Long id) {
+        pageRepository.delete(findPage(id));
     }
 
-    // Patch Update Page (Partial Update)
-    @Override
-    public PageResponseDto patchUpdatePage(Long id, PageRequestDto requestDto) {
-        Page page = findActivePageOrThrow(id);
-
-        if (requestDto.getPageName() != null) {
-            page.setPageName(requestDto.getPageName());
-        }
-        if (requestDto.getPageImage() != null) {
-            page.setPageImage(requestDto.getPageImage());
-        }
-        if (requestDto.getViberContact() != null) {
-            page.setViberContact(requestDto.getViberContact());
-        }
-        if (requestDto.getSocialUrl() != null) {
-            page.setSocialUrl(requestDto.getSocialUrl());
-        }
-        if (requestDto.getHotlineNumber() != null) {
-            page.setHotlineNumber(requestDto.getHotlineNumber());
-        }
-        if (requestDto.getEmail() != null) {
-            page.setEmail(requestDto.getEmail());
-        }
-        if (requestDto.getAddress() != null) {
-            page.setAddress(requestDto.getAddress());
-        }
-        if (requestDto.getOwnerId() != null) {
-            User owner = findActiveUserOrThrow(requestDto.getOwnerId());
-            page.setOwner(owner);
-        }
-
-        // Page updatedPage = pageRepository.save(page);
-        // return mapToResponseDto(updatedPage);
-
-        Page updatedPage = pageRepository.saveAndFlush(page);
-        return mapToResponseDto(updatedPage);
+    private Page findPage(Long id) {
+        return pageRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Page not found: " + id));
     }
 
-    // Full Update Page
-    @Override
-    public PageResponseDto updatePage(Long id, PageRequestDto requestDto) {
-        Page page = findActivePageOrThrow(id);
-        User owner = findActiveUserOrThrow(requestDto.getOwnerId());
-
-        page.setPageName(requestDto.getPageName());
-        page.setPageImage(requestDto.getPageImage());
-        page.setViberContact(requestDto.getViberContact());
-        page.setSocialUrl(requestDto.getSocialUrl());
-        page.setHotlineNumber(requestDto.getHotlineNumber());
-        page.setEmail(requestDto.getEmail());
-        page.setAddress(requestDto.getAddress());
-        page.setOwner(owner);
-
-        Page updatedPage = pageRepository.save(page);
-        return mapToResponseDto(updatedPage);
-    }
-
-    private Page findActivePageOrThrow(Long id) {
-        Page page = pageRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Page not found with ID: " + id));
-
-        if (page.getStatus() != Status.ACTIVE) {
-            throw new EntityNotFoundException(
-                    "Page not found with ID: " + id);
-        }
-
-        return page;
-    }
-
-    private User findActiveUserOrThrow(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "User not found with ID: " + userId));
-
-        if (user.getStatus() != Status.ACTIVE) {
-            throw new EntityNotFoundException(
-                    "User not found with ID: " + userId);
-        }
-
-        return user;
-    }
-
-    private PageResponseDto mapToResponseDto(Page page) {
-        PageResponseDto responseDto = modelMapper.map(page, PageResponseDto.class);
-        responseDto.setOwnerId(page.getOwner() != null ? page.getOwner().getId() : null);
-        return responseDto;
+    private PageResponseDto toDto(Page p) {
+        return PageResponseDto.builder()
+                .id(p.getId())
+                .pageName(p.getPageName())
+                .pageImage(p.getPageImage())
+                .viberContact(p.getViberContact())
+                .socialUrl(p.getSocialUrl())
+                .hotlineNumber(p.getHotlineNumber())
+                .email(p.getEmail())
+                .address(p.getAddress())
+                .ownerId(p.getOwner().getId())
+                .ownerUsername(p.getOwner().getUsername())
+                .productCount(p.getProducts() != null ? p.getProducts().size() : 0)
+                .build();
     }
 }

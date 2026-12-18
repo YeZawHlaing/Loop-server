@@ -13,7 +13,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
-import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
@@ -40,8 +39,7 @@ public class Post extends MasterData {
     @Column(name = "title", nullable = false, length = 180)
     private String title;
 
-    @Lob
-    @Column(name = "description")
+    @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
     @Column(name = "long_string", columnDefinition = "TEXT")
@@ -53,8 +51,15 @@ public class Post extends MasterData {
     @EqualsAndHashCode.Exclude
     private User user;
 
-    // Post images stored via ImageServer
-    @ManyToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    // Optional: links a post to the Product it showcases (nullable for organic posts)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "source_product_id")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Product sourceProduct;
+
+    // Avoid CascadeType.ALL on shared media entities
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "image_server_id")
     @ToString.Exclude
     @EqualsAndHashCode.Exclude

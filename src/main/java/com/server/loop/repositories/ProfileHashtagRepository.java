@@ -11,6 +11,8 @@ public interface ProfileHashtagRepository extends JpaRepository<ProfileHashtag, 
 
     List<ProfileHashtag> findAllByProfile_Id(Long profileId);
 
+    long countByProfile_User_Id(Long userId);
+
     Optional<ProfileHashtag> findByProfile_IdAndHashtag_Id(
             Long profileId,
             Long hashtagId

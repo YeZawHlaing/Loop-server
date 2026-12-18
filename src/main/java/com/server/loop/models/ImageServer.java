@@ -12,6 +12,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -50,7 +52,6 @@ public class ImageServer extends MasterData {
     @Column(name = "img5")
     private String image5;
 
-    // Flexible list of uploaded image URLs/keys in addition to img1..img5
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "image_server_urls", joinColumns = @JoinColumn(name = "image_server_id"))
     @Column(name = "image_url", nullable = false)
@@ -59,10 +60,20 @@ public class ImageServer extends MasterData {
     @EqualsAndHashCode.Exclude
     private List<String> imageUrls = new ArrayList<>();
 
-    // User who uploaded the images (regular user on post or page admin on product)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "uploaded_by_user_id")
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private User uploadedBy;
+
+    @PrePersist
+    @PreUpdate
+    public void syncSlotColumns() {
+        List<String> urls = imageUrls != null ? imageUrls : List.of();
+        this.image1 = urls.size() > 0 ? urls.get(0) : null;
+        this.image2 = urls.size() > 1 ? urls.get(1) : null;
+        this.image3 = urls.size() > 2 ? urls.get(2) : null;
+        this.image4 = urls.size() > 3 ? urls.get(3) : null;
+        this.image5 = urls.size() > 4 ? urls.get(4) : null;
+    }
 }

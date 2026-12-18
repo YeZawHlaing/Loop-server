@@ -19,6 +19,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("SELECT u FROM User u JOIN FETCH u.role WHERE LOWER(u.email) = LOWER(:identifier) OR LOWER(u.username) = LOWER(:identifier)")
     Optional<User> findByEmailOrUsernameWithRole(@Param("identifier") String identifier);
 
+    @Query("SELECT u FROM User u JOIN FETCH u.role WHERE u.id = :id")
+    Optional<User> findByIdWithRole(@Param("id") Long id);
+
     Optional<User> findByTelegramUserId(Long telegramUserId);
 
     boolean existsByTelegramUserId(Long telegramUserId);

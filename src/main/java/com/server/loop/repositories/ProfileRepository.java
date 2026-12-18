@@ -11,4 +11,6 @@ public interface ProfileRepository
     Optional<Profile> findByProfileNameIgnoreCase(String profileName);
 
     boolean existsByUser_Id(Long userId);
+
+    Optional<Profile> findByUser_Id(Long userId);
 }

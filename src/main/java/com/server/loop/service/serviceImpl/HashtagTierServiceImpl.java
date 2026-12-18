@@ -1,18 +1,16 @@
 package com.server.loop.service.serviceImpl;
 
+import java.util.List;
 
-import com.server.loop.common.constant.Status;
+import com.server.loop.common.exception.ResourceNotFoundException;
 import com.server.loop.dto.requestDto.HashtagTierRequestDto;
 import com.server.loop.dto.responseDto.HashtagTierResponseDto;
-import com.server.loop.models.HashtagTier;
-import com.server.loop.repositories.HashtagTierRepository;
 import com.server.loop.service.HashtagTierService;
-import jakarta.persistence.EntityNotFoundException;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
+import com.server.loop.models.HashtagTier;
+import com.server.loop.repositories.HashtagTierRepository;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -23,72 +21,52 @@ public class HashtagTierServiceImpl implements HashtagTierService {
 
     @Override
     @Transactional
-    public HashtagTierResponseDto create(HashtagTierRequestDto requestDto) {
-        if (hashtagTierRepository.existsByTierNumberAndStatusNot(requestDto.getTierNumber(), Status.INACTIVE)) {
-            throw new IllegalArgumentException("Hashtag tier number already exists: " + requestDto.getTierNumber());
-        }
-
-        HashtagTier entity = HashtagTier.builder()
-                .tierName(requestDto.getTierName().trim())
-                .tierNumber(requestDto.getTierNumber())
+    public HashtagTierResponseDto create(HashtagTierRequestDto request) {
+        HashtagTier tier = HashtagTier.builder()
+                .tierName(request.getTierName())
+                .tierNumber(request.getTierNumber())
                 .build();
-
-        HashtagTier saved = hashtagTierRepository.save(entity);
-        return toResponseDto(saved);
-    }
-
-    @Override
-    public List<HashtagTierResponseDto> getAll() {
-        return hashtagTierRepository.findAllByStatusNotOrderByTierNumberAsc(Status.INACTIVE)
-                .stream()
-                .map(this::toResponseDto)
-                .toList();
+        return toDto(hashtagTierRepository.save(tier));
     }
 
     @Override
     public HashtagTierResponseDto getById(Long id) {
-        HashtagTier entity = findActiveById(id);
-        return toResponseDto(entity);
+        return toDto(findTier(id));
+    }
+
+    @Override
+    public List<HashtagTierResponseDto> getAll() {
+        return hashtagTierRepository.findAll().stream()
+                .map(this::toDto)
+                .toList();
     }
 
     @Override
     @Transactional
-    public HashtagTierResponseDto update(Long id, HashtagTierRequestDto requestDto) {
-        HashtagTier entity = findActiveById(id);
-
-        if (hashtagTierRepository.existsByTierNumberAndIdNotAndStatusNot(
-                requestDto.getTierNumber(), id, Status.INACTIVE)) {
-            throw new IllegalArgumentException("Hashtag tier number already exists: " + requestDto.getTierNumber());
-        }
-
-        entity.setTierName(requestDto.getTierName().trim());
-        entity.setTierNumber(requestDto.getTierNumber());
-
-        HashtagTier updated = hashtagTierRepository.save(entity);
-        return toResponseDto(updated);
+    public HashtagTierResponseDto update(Long id, HashtagTierRequestDto request) {
+        HashtagTier tier = findTier(id);
+        tier.setTierName(request.getTierName());
+        tier.setTierNumber(request.getTierNumber());
+        return toDto(hashtagTierRepository.save(tier));
     }
 
     @Override
     @Transactional
     public void delete(Long id) {
-        HashtagTier entity = findActiveById(id);
-        entity.delete();
-        hashtagTierRepository.save(entity);
+        hashtagTierRepository.delete(findTier(id));
     }
 
-    private HashtagTier findActiveById(Long id) {
-        return hashtagTierRepository.findByIdAndStatusNot(id, Status.INACTIVE)
-                .orElseThrow(() -> new EntityNotFoundException("HashtagTier not found with id: " + id));
+    private HashtagTier findTier(Long id) {
+        return hashtagTierRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("HashtagTier not found: " + id));
     }
 
-    private HashtagTierResponseDto toResponseDto(HashtagTier entity) {
+    private HashtagTierResponseDto toDto(HashtagTier tier) {
         return HashtagTierResponseDto.builder()
-                .id(entity.getId())
-                .tierName(entity.getTierName())
-                .tierNumber(entity.getTierNumber())
-                .status(entity.getStatus())
-                .createdAt(entity.getCreatedAt())
-                .updatedAt(entity.getUpdatedAt())
+                .id(tier.getId())
+                .tierName(tier.getTierName())
+                .tierNumber(tier.getTierNumber())
+                .hashtagCount(tier.getHashtags() != null ? tier.getHashtags().size() : 0)
                 .build();
     }
 }

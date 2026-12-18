@@ -20,26 +20,24 @@ import lombok.ToString;
 
 @Entity
 @Table(name = "hashtag_tiers")
-@Builder
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 @ToString
 @EqualsAndHashCode(callSuper = true)
-
 public class HashtagTier extends MasterData {
 
-    @Column(name = "tier_name", nullable = false)
+    @Column(name = "tier_name", nullable = false, length = 100)
     private String tierName;
 
     @Column(name = "tier_number", nullable = false, unique = true)
     private Integer tierNumber;
 
-    // One hashtag tier can have many hashtags
     @OneToMany(mappedBy = "tier", fetch = FetchType.LAZY)
+    @Builder.Default
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
-    @Builder.Default
     private List<Hashtag> hashtags = new ArrayList<>();
 }

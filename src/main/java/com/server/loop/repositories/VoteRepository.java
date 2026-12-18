@@ -2,9 +2,7 @@ package com.server.loop.repositories;
 
 import java.util.List;
 import java.util.Optional;
-
 import org.springframework.data.jpa.repository.JpaRepository;
-
 import com.server.loop.common.constant.Status;
 import com.server.loop.models.Vote;
 
@@ -21,4 +19,8 @@ public interface VoteRepository extends JpaRepository<Vote, Long> {
 
     boolean existsByUserIdAndTrendingOutfitIdAndStatusNot(
             Long userId, Long trendingOutfitId, Status status);
+
+    Optional<Vote> findByUserIdAndTrendingOutfitId(Long userId, Long trendingOutfitId);
+
+    int countByTrendingOutfitId(Long trendingOutfitId);
 }

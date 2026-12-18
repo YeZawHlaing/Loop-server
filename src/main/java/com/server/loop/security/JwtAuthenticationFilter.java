@@ -1,13 +1,16 @@
 package com.server.loop.security;
 
 import java.io.IOException;
+
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -18,6 +21,9 @@ import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    /** Request attribute read by {@link RestAuthenticationEntryPoint} to explain a 401. */
+    public static final String AUTH_ERROR_ATTRIBUTE = "loop.auth.error";
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
@@ -34,20 +40,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        String jwt = authHeader.substring(7);
+        String jwt = authHeader.substring(7).trim();
         try {
-            String subject = jwtService.extractSubject(jwt);
-            if (subject != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                CustomUserDetails userDetails = (CustomUserDetails) userDetailsService.loadUserByUsername(subject);
-                if (jwtService.isTokenValid(jwt, userDetails) && userDetails.isEnabled()) {
+            Long userId = jwtService.extractUserId(jwt);
+            if (SecurityContextHolder.getContext().getAuthentication() == null) {
+                CustomUserDetails userDetails = userDetailsService.loadUserById(userId);
+                if (userDetails.isEnabled() && userDetails.isAccountNonLocked()) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userDetails, null, userDetails.getAuthorities());
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
+                } else {
+                    request.setAttribute(AUTH_ERROR_ATTRIBUTE, "Account is disabled or not verified.");
                 }
             }
-        } catch (JwtException ex) {
+        } catch (ExpiredJwtException ex) {
             SecurityContextHolder.clearContext();
+            request.setAttribute(AUTH_ERROR_ATTRIBUTE, "Access token expired.");
+        } catch (JwtException | IllegalArgumentException | UsernameNotFoundException ex) {
+            SecurityContextHolder.clearContext();
+            request.setAttribute(AUTH_ERROR_ATTRIBUTE, "Invalid access token.");
         }
 
         filterChain.doFilter(request, response);

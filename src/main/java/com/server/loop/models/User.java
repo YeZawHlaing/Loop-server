@@ -26,11 +26,11 @@ import lombok.ToString;
 @Table(name = "users")
 @Getter
 @Setter
-@ToString
-@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@ToString
+@EqualsAndHashCode(callSuper = true)
 public class User extends MasterData {
 
     @Column(name = "telegram_user_id", unique = true)
@@ -69,28 +69,24 @@ public class User extends MasterData {
     @EqualsAndHashCode.Exclude
     private UserBodyMetrics userBodyMetrics;
 
-    // Pages owned/administered by this user
     @OneToMany(mappedBy = "owner", fetch = FetchType.LAZY)
     @Builder.Default
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private List<Page> pages = new ArrayList<>();
 
-    // Posts authored by this user
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private List<Post> posts = new ArrayList<>();
 
-    // Comments written by this user
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private List<Comment> comments = new ArrayList<>();
 
-    // Likes given by this user
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default
     @ToString.Exclude

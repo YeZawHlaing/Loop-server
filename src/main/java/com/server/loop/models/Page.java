@@ -53,14 +53,12 @@ public class Page extends MasterData {
     @Column(name = "address")
     private String address;
 
-    // Shop owner / page admin who created and manages the page
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_user_id", nullable = false)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private User owner;
 
-    // Products listed under this shop page
     @OneToMany(mappedBy = "page", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default
     @ToString.Exclude

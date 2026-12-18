@@ -1,211 +1,146 @@
-
 package com.server.loop.service.serviceImpl;
+
 
 import java.util.List;
 
-import com.server.loop.service.R2StorageService;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.server.loop.common.exception.ResourceNotFoundException;
 import com.server.loop.dto.requestDto.TrendingOutfitRequestDto;
 import com.server.loop.dto.responseDto.TrendingOutfitResponseDto;
+import com.server.loop.service.R2StorageService;
+import com.server.loop.service.TrendingOutfitService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.server.loop.models.Hashtag;
 import com.server.loop.models.TrendingOutfit;
+import com.server.loop.models.User;
 import com.server.loop.repositories.BodyTypeRepository;
 import com.server.loop.repositories.HashtagRepository;
 import com.server.loop.repositories.PlaceRepository;
 import com.server.loop.repositories.TrendingOutfitRepository;
 import com.server.loop.repositories.UserRepository;
-import com.server.loop.service.TrendingOutfitService;
-
-import com.server.loop.common.constant.Status;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
-@Transactional
+@Transactional(readOnly = true)
 public class TrendingOutfitServiceImpl implements TrendingOutfitService {
 
         private final TrendingOutfitRepository trendingOutfitRepository;
         private final UserRepository userRepository;
-        private final PlaceRepository placeRepository;
         private final HashtagRepository hashtagRepository;
+        private final PlaceRepository placeRepository;
         private final BodyTypeRepository bodyTypeRepository;
         private final R2StorageService r2StorageService;
 
 
-        // Create Trending Outfit
         @Override
-        public TrendingOutfitResponseDto createTrendingOutfit(
-                        TrendingOutfitRequestDto requestDto,  MultipartFile imageFile) {
+        @Transactional
+        public TrendingOutfitResponseDto create(Long userId, TrendingOutfitRequestDto request) {
+                return create(userId, request, null);
+        }
 
-                String uploadedImageUrl = r2StorageService.uploadImage(imageFile, "trending-outfits");
+        @Transactional
+        public TrendingOutfitResponseDto create(Long userId, TrendingOutfitRequestDto request, MultipartFile outfitImageFile) {
+                User user = userId != null
+                        ? userRepository.findById(userId)
+                        .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId))
+                        : null;
 
-                TrendingOutfit trendingOutfit = new TrendingOutfit();
-
-                trendingOutfit.setOutfitName(requestDto.getOutfitName());
-                trendingOutfit.setOutfitImage(uploadedImageUrl);
-                trendingOutfit.setCaption(requestDto.getCaption());
-                trendingOutfit.setDescription(requestDto.getDescription());
-
-                // Set User only when userId is provided
-                if (requestDto.getUserId() != null) {
-                        trendingOutfit.setUser(
-                                        userRepository.findById(requestDto.getUserId())
-                                                        .orElseThrow(() -> new EntityNotFoundException(
-                                                                        "User not found")));
+                String outfitImageUrl = request.getOutfitImage();
+                if (outfitImageFile != null && !outfitImageFile.isEmpty()) {
+                        outfitImageUrl = r2StorageService.uploadImage(outfitImageFile, "trending-outfits");
                 }
 
-                // Set Place only when placeId is provided
-                if (requestDto.getPlaceId() != null) {
-                        trendingOutfit.setPlace(
-                                        placeRepository.findById(requestDto.getPlaceId())
-                                                        .orElseThrow(() -> new EntityNotFoundException(
-                                                                        "Place not found")));
+                TrendingOutfit outfit = TrendingOutfit.builder()
+                        .outfitName(request.getOutfitName())
+                        .outfitImage(outfitImageUrl)
+                        .caption(request.getCaption())
+                        .description(request.getDescription())
+                        .trendingScore(0.0)
+                        .user(user)
+                        .hashtag(resolveHashtag(request.getHashtagId()))
+                        .place(request.getPlaceId() != null
+                                ? placeRepository.findById(request.getPlaceId()).orElse(null)
+                                : null)
+                        .bodyType(request.getBodyTypeId() != null
+                                ? bodyTypeRepository.findById(request.getBodyTypeId()).orElse(null)
+                                : null)
+                        .build();
+                return toDto(trendingOutfitRepository.save(outfit));
+        }
+
+
+        @Override
+        public TrendingOutfitResponseDto getById(Long id) {
+                return toDto(findOutfit(id));
+        }
+
+        @Override
+        public List<TrendingOutfitResponseDto> getAll() {
+                return trendingOutfitRepository.findAll().stream()
+                        .map(this::toDto)
+                        .toList();
+        }
+
+        // Triggered when user selects a post -> show trending outfits matching the post's hashtags
+        @Override
+        public List<TrendingOutfitResponseDto> getTrendingByPostHashtags(Long postId) {
+                return trendingOutfitRepository.findTrendingByPostHashtags(postId).stream()
+                        .map(this::toDto)
+                        .toList();
+        }
+
+        @Override
+        @Transactional
+        public TrendingOutfitResponseDto update(Long id, TrendingOutfitRequestDto request) {
+                TrendingOutfit outfit = findOutfit(id);
+                outfit.setOutfitName(request.getOutfitName());
+                outfit.setOutfitImage(request.getOutfitImage());
+                outfit.setCaption(request.getCaption());
+                outfit.setDescription(request.getDescription());
+                outfit.setHashtag(resolveHashtag(request.getHashtagId()));
+                if (request.getPlaceId() != null) {
+                        outfit.setPlace(placeRepository.findById(request.getPlaceId()).orElse(null));
                 }
-
-                // Set Hashtag only when hashtagId is provided
-                if (requestDto.getHashtagId() != null) {
-                        trendingOutfit.setHashtag(
-                                        hashtagRepository.findById(requestDto.getHashtagId())
-                                                        .orElseThrow(() -> new EntityNotFoundException(
-                                                                        "Hashtag not found")));
+                if (request.getBodyTypeId() != null) {
+                        outfit.setBodyType(bodyTypeRepository.findById(request.getBodyTypeId()).orElse(null));
                 }
-
-                // Set BodyType only when bodyTypeId is provided
-                if (requestDto.getBodyTypeId() != null) {
-                        trendingOutfit.setBodyType(
-                                        bodyTypeRepository.findById(requestDto.getBodyTypeId())
-                                                        .orElseThrow(() -> new EntityNotFoundException(
-                                                                        "Body Type not found")));
-                }
-
-                TrendingOutfit savedOutfit = trendingOutfitRepository.save(trendingOutfit);
-
-                return mapToResponseDto(savedOutfit);
+                return toDto(trendingOutfitRepository.save(outfit));
         }
 
-        // Get Trending Outfit By ID
         @Override
-        @Transactional(readOnly = true)
-        public TrendingOutfitResponseDto getTrendingOutfitById(Long id) {
-
-                TrendingOutfit trendingOutfit = trendingOutfitRepository
-                                .findByIdAndStatus(id, Status.ACTIVE)
-                                .orElseThrow(() -> new EntityNotFoundException("Trending Outfit not found"));
-
-                return mapToResponseDto(trendingOutfit);
-
+        @Transactional
+        public void delete(Long id) {
+                trendingOutfitRepository.delete(findOutfit(id));
         }
 
-        // Get All Trending Outfits
-        @Override
-        @Transactional(readOnly = true)
-        public List<TrendingOutfitResponseDto> getAllTrendingOutfits() {
-
-                return trendingOutfitRepository
-                                .findAllByStatus(Status.ACTIVE)
-                                .stream()
-                                .map(this::mapToResponseDto)
-                                .toList();
-
+        private TrendingOutfit findOutfit(Long id) {
+                return trendingOutfitRepository.findById(id)
+                        .orElseThrow(() -> new ResourceNotFoundException("TrendingOutfit not found: " + id));
         }
 
-        // Update Trending Outfit
-        @Override
-        public TrendingOutfitResponseDto updateTrendingOutfit(
-                        Long id, TrendingOutfitRequestDto requestDto) {
-
-                TrendingOutfit trendingOutfit = trendingOutfitRepository
-                                .findById(id)
-                                .orElseThrow(() -> new EntityNotFoundException(
-                                                "Trending Outfit not found"));
-
-                trendingOutfit.setOutfitName(requestDto.getOutfitName());
-                trendingOutfit.setOutfitImage(requestDto.getOutfitImage());
-                trendingOutfit.setCaption(requestDto.getCaption());
-                trendingOutfit.setDescription(requestDto.getDescription());
-
-                // Update User
-                trendingOutfit.setUser(
-                                requestDto.getUserId() != null
-                                                ? userRepository.findById(requestDto.getUserId())
-                                                                .orElseThrow(() -> new EntityNotFoundException(
-                                                                                "User not found"))
-                                                : null);
-
-                // Update Place
-                trendingOutfit.setPlace(
-                                requestDto.getPlaceId() != null
-                                                ? placeRepository.findById(requestDto.getPlaceId())
-                                                                .orElseThrow(() -> new EntityNotFoundException(
-                                                                                "Place not found"))
-                                                : null);
-
-                // Update Hashtag
-                trendingOutfit.setHashtag(
-                                requestDto.getHashtagId() != null
-                                                ? hashtagRepository.findById(requestDto.getHashtagId())
-                                                                .orElseThrow(() -> new EntityNotFoundException(
-                                                                                "Hashtag not found"))
-                                                : null);
-
-                // Update BodyType
-                trendingOutfit.setBodyType(
-                                requestDto.getBodyTypeId() != null
-                                                ? bodyTypeRepository.findById(requestDto.getBodyTypeId())
-                                                                .orElseThrow(() -> new EntityNotFoundException(
-                                                                                "Body Type not found"))
-                                                : null);
-
-                TrendingOutfit savedOutfit = trendingOutfitRepository.save(trendingOutfit);
-
-                return mapToResponseDto(savedOutfit);
+        private Hashtag resolveHashtag(Long id) {
+                if (id == null) return null;
+                return hashtagRepository.findById(id)
+                        .orElseThrow(() -> new ResourceNotFoundException("Hashtag not found: " + id));
         }
 
-        // Delete Trending Outfit (Soft Delete)
-        @Override
-        public void deleteTrendingOutfit(Long id) {
-
-                TrendingOutfit trendingOutfit = trendingOutfitRepository
-                                .findById(id)
-                                .orElseThrow(() -> new EntityNotFoundException(
-                                                "Trending Outfit not found"));
-
-                trendingOutfit.delete();
-
-                trendingOutfitRepository.save(trendingOutfit);
-        }
-
-        // Convert Entity to Response DTO
-        private TrendingOutfitResponseDto mapToResponseDto(
-                        TrendingOutfit trendingOutfit) {
-
+        private TrendingOutfitResponseDto toDto(TrendingOutfit t) {
                 return TrendingOutfitResponseDto.builder()
-                                .id(trendingOutfit.getId())
-                                .outfitName(trendingOutfit.getOutfitName())
-                                .outfitImage(trendingOutfit.getOutfitImage())
-                                .caption(trendingOutfit.getCaption())
-                                .description(trendingOutfit.getDescription())
-                                .userId(
-                                                trendingOutfit.getUser() != null
-                                                                ? trendingOutfit.getUser().getId()
-                                                                : null)
-                                .placeId(
-                                                trendingOutfit.getPlace() != null
-                                                                ? trendingOutfit.getPlace().getId()
-                                                                : null)
-                                .hashtagId(
-                                                trendingOutfit.getHashtag() != null
-                                                                ? trendingOutfit.getHashtag().getId()
-                                                                : null)
-                                .bodyTypeId(
-                                                trendingOutfit.getBodyType() != null
-                                                                ? trendingOutfit.getBodyType().getId()
-                                                                : null)
-                                .createdAt(trendingOutfit.getCreatedAt())
-                                .updatedAt(trendingOutfit.getUpdatedAt())
-                                .build();
+                        .id(t.getId())
+                        .outfitName(t.getOutfitName())
+                        .outfitImage(t.getOutfitImage())
+                        .caption(t.getCaption())
+                        .description(t.getDescription())
+                        .trendingScore(t.getTrendingScore())
+                        .userId(t.getUser() != null ? t.getUser().getId() : null)
+                        .username(t.getUser() != null ? t.getUser().getUsername() : null)
+                        .placeId(t.getPlace() != null ? t.getPlace().getId() : null)
+                        .hashtagId(t.getHashtag() != null ? t.getHashtag().getId() : null)
+                        .hashtagName(t.getHashtag() != null ? t.getHashtag().getHashtagName() : null)
+                        .bodyTypeId(t.getBodyType() != null ? t.getBodyType().getId() : null)
+                        .voteCount(t.getVotes() != null ? t.getVotes().size() : 0)
+                        .build();
         }
 }
