@@ -39,7 +39,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/auth/**", "/error").permitAll()
+                        .requestMatchers("/api/v1/auth/**", "/error", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/roles").permitAll() // TEMPORARY: remove after seeding roles
                         .requestMatchers(HttpMethod.GET, "/api/v1/posts/**", "/api/v1/pages/**", "/api/v1/hashtags/**").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
