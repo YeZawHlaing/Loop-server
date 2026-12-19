@@ -56,6 +56,10 @@ public class ProductServiceImpl implements ProductService {
                 .description(request.getDescription())
                 .quantity(request.getQuantity())
                 .price(request.getPrice())
+                .minHeight(request.getMinHeight())
+                .maxHeight(request.getMaxHeight())
+                .minWeight(request.getMinWeight())
+                .maxWeight(request.getMaxWeight())
                 .page(page)
                 .imageServer(imageServer)
                 .hashtags(hashtags)
@@ -97,6 +101,10 @@ public class ProductServiceImpl implements ProductService {
         product.setDescription(request.getDescription());
         product.setQuantity(request.getQuantity());
         product.setPrice(request.getPrice());
+        product.setMinHeight(request.getMinHeight());
+        product.setMaxHeight(request.getMaxHeight());
+        product.setMinWeight(request.getMinWeight());
+        product.setMaxWeight(request.getMaxWeight());
         product.setImageServer(resolveImageServer(request.getImageServerId()));
         product.setHashtags(resolveHashtags(request.getHashtagIds()));
         return toDto(productRepository.save(product));
@@ -131,6 +139,10 @@ public class ProductServiceImpl implements ProductService {
                 .description(p.getDescription())
                 .quantity(p.getQuantity())
                 .price(p.getPrice())
+                .minHeight(p.getMinHeight())
+                .maxHeight(p.getMaxHeight())
+                .minWeight(p.getMinWeight())
+                .maxWeight(p.getMaxWeight())
                 .pageId(p.getPage().getId())
                 .pageName(p.getPage().getPageName())
                 .imageServerId(p.getImageServer() != null ? p.getImageServer().getId() : null)

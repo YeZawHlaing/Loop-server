@@ -47,6 +47,19 @@ public class Product extends MasterData {
     @Column(name = "price", nullable = false)
     private int price;
 
+    // Body metric range for fit matching (height in cm, weight in kg)
+    @Column(name = "min_height")
+    private Double minHeight;
+
+    @Column(name = "max_height")
+    private Double maxHeight;
+
+    @Column(name = "min_weight")
+    private Double minWeight;
+
+    @Column(name = "max_weight")
+    private Double maxWeight;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "page_id", nullable = false)
     @ToString.Exclude

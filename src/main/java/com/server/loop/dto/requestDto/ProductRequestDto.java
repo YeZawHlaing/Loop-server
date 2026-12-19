@@ -26,6 +26,18 @@ public class ProductRequestDto {
     @Min(value = 0, message = "Price cannot be negative")
     private int price;
 
+    @Min(value = 0, message = "Minimum height cannot be negative")
+    private Double minHeight;
+
+    @Min(value = 0, message = "Maximum height cannot be negative")
+    private Double maxHeight;
+
+    @Min(value = 0, message = "Minimum weight cannot be negative")
+    private Double minWeight;
+
+    @Min(value = 0, message = "Maximum weight cannot be negative")
+    private Double maxWeight;
+
     @NotNull(message = "Page ID is required")
     private Long pageId;
 

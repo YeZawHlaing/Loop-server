@@ -14,6 +14,10 @@ public class ProductResponseDto {
     private String description;
     private int quantity;
     private int price;
+    private Double minHeight;
+    private Double maxHeight;
+    private Double minWeight;
+    private Double maxWeight;
     private Long pageId;
     private String pageName;
     private Long imageServerId;

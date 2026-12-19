@@ -5,24 +5,29 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+
 import com.server.loop.common.exception.ResourceNotFoundException;
 import com.server.loop.dto.requestDto.PostRequestDto;
 import com.server.loop.dto.responseDto.PostResponseDto;
-import com.server.loop.service.PostService;
-import com.server.loop.service.R2StorageService;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import com.server.loop.models.Hashtag;
 import com.server.loop.models.ImageServer;
 import com.server.loop.models.Post;
 import com.server.loop.models.Product;
 import com.server.loop.models.User;
+import com.server.loop.models.UserBodyMetrics;
 import com.server.loop.repositories.HashtagRepository;
 import com.server.loop.repositories.ImageServerRepository;
 import com.server.loop.repositories.PostRepository;
 import com.server.loop.repositories.ProductRepository;
+import com.server.loop.repositories.UserBodyMetricsRepository;
 import com.server.loop.repositories.UserRepository;
+import com.server.loop.service.PostService;
+import com.server.loop.service.R2StorageService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
@@ -32,12 +37,11 @@ public class PostServiceImpl implements PostService {
 
     private final PostRepository postRepository;
     private final UserRepository userRepository;
+    private final UserBodyMetricsRepository userBodyMetricsRepository;
     private final ProductRepository productRepository;
     private final HashtagRepository hashtagRepository;
     private final ImageServerRepository imageServerRepository;
     private final R2StorageService r2StorageService;
-
-
 
     @Override
     @Transactional
@@ -56,7 +60,7 @@ public class PostServiceImpl implements PostService {
         if (request.getSourceProductId() != null) {
             sourceProduct = productRepository.findById(request.getSourceProductId())
                     .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + request.getSourceProductId()));
-            if (hashtags.isEmpty() && sourceProduct.getHashtags() != null) {
+            if (sourceProduct.getHashtags() != null) {
                 hashtags.addAll(sourceProduct.getHashtags());
             }
         }
@@ -87,9 +91,6 @@ public class PostServiceImpl implements PostService {
         return toDto(postRepository.save(post));
     }
 
-
-
-
     @Override
     public PostResponseDto getById(Long id) {
         return toDto(findPost(id));
@@ -100,6 +101,40 @@ public class PostServiceImpl implements PostService {
         return postRepository.findAll().stream()
                 .map(this::toDto)
                 .toList();
+    }
+
+    @Override
+    public Page<PostResponseDto> getExplorePosts(Long userId, Pageable pageable) {
+        UserBodyMetrics metrics = userBodyMetricsRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Body metrics not found for user: " + userId));
+
+        if (metrics.getHeight() == null || metrics.getWeight() == null) {
+            return Page.empty(pageable);
+        }
+
+        return postRepository.findExplorePostsByBodyMetrics(
+                metrics.getHeight(),
+                metrics.getWeight(),
+                pageable
+        ).map(this::toDto);
+    }
+
+    @Override
+    public Page<PostResponseDto> getRelatedPosts(Long postId, Long userId, Long hashtagId, Pageable pageable) {
+        UserBodyMetrics metrics = userBodyMetricsRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Body metrics not found for user: " + userId));
+
+        if (metrics.getHeight() == null || metrics.getWeight() == null) {
+            return Page.empty(pageable);
+        }
+
+        return postRepository.findRelatedPostsByHashtagAndBodyMetrics(
+                hashtagId,
+                postId,
+                metrics.getHeight(),
+                metrics.getWeight(),
+                pageable
+        ).map(this::toDto);
     }
 
     @Override

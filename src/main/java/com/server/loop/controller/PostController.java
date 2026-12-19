@@ -1,6 +1,9 @@
 package com.server.loop.controller;
 
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +40,22 @@ public class PostController {
     @GetMapping
     public ResponseEntity<List<PostResponseDto>> getAll() {
         return ResponseEntity.ok(postService.getAll());
+    }
+
+    @GetMapping("/explore/{userId}")
+    public ResponseEntity<Page<PostResponseDto>> getExplorePosts(
+            @PathVariable Long userId,
+            @PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(postService.getExplorePosts(userId, pageable));
+    }
+
+    @GetMapping("/{postId}/related")
+    public ResponseEntity<Page<PostResponseDto>> getRelatedPosts(
+            @PathVariable Long postId,
+            @RequestParam Long userId,
+            @RequestParam Long hashtagId,
+            @PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(postService.getRelatedPosts(postId, userId, hashtagId, pageable));
     }
 
     @PutMapping("/{id}")
