@@ -1,0 +1,26 @@
+[
+    {
+        "tierName": "Target Group",
+        "tierNumber": 1
+    },
+    {
+        "tierName": "Item Tags",
+        "tierNumber": 2
+    },
+    {
+        "tierName": "Aesthetic Tags",
+        "tierNumber": 3
+    },
+    {
+        "tierName": "Primary Venue",
+        "tierNumber": 4
+    },
+    {
+        "tierName": "Local Tags",
+        "tierNumber": 5
+    },
+    {
+        "tierName": "Micro Tags",
+        "tierNumber": 6
+    }
+]

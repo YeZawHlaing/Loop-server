@@ -22,7 +22,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    /** Request attribute read by {@link RestAuthenticationEntryPoint} to explain a 401. */
+    /**
+     * Request attribute read by {@link RestAuthenticationEntryPoint} to explain a
+     * 401.
+     */
     public static final String AUTH_ERROR_ATTRIBUTE = "loop.auth.error";
 
     private final JwtService jwtService;
